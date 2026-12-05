@@ -1,0 +1,47 @@
+[package]
+name = "aluxcat"
+version = "0.1.0"
+description = "Compiling to categories in Rust: #[cat], its category algebras, and their interpreters, behind one dependency"
+documentation = "https://docs.rs/aluxcat"
+authors.workspace = true
+edition.workspace = true
+homepage.workspace = true
+repository.workspace = true
+license.workspace = true
+rust-version.workspace = true
+readme = "README.md"
+
+[lints]
+workspace = true
+
+[dependencies]
+alux-ext.workspace = true
+aluxcat-ad.workspace = true
+aluxcat-array.workspace = true
+aluxcat-category.workspace = true
+aluxcat-circuit.workspace = true
+aluxcat-fn.workspace = true
+aluxcat-glsl.workspace = true
+aluxcat-incremental.workspace = true
+aluxcat-interval.workspace = true
+aluxcat-matrix.workspace = true
+aluxcat-stack.workspace = true
+aluxcat-both.workspace = true
+aluxcat-chain.workspace = true
+aluxcat-choice.workspace = true
+aluxcat-demand.workspace = true
+aluxcat-distribution.workspace = true
+aluxcat-gui.workspace = true
+aluxcat-iso.workspace = true
+aluxcat-local.workspace = true
+aluxcat-series.workspace = true
+aluxcat-standardize.workspace = true
+aluxcat-linear.workspace = true
+aluxcat-macros.workspace = true
+aluxcat-mealy.workspace = true
+aluxcat-num.workspace = true
+aluxcat-rep.workspace = true
+aluxcat-smt.workspace = true
+aluxcat-term.workspace = true
+aluxcat-traced.workspace = true
+aluxcat-verilog.workspace = true
