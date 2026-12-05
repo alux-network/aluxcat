@@ -29,4 +29,4 @@ anyhow = { workspace = true, optional = true }
 
 [dev-dependencies]
 aluxcat-num.workspace = true
-aluxcat-array = { workspace = true, features = ["laws"] }
+aluxcat-array = { path = ".", features = ["laws"] }
