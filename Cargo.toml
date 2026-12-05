@@ -1,0 +1,74 @@
+[workspace]
+resolver = "3"
+members = ["aluxcat", "aluxcat-*", "crates/aluxcat-*", "macros/aluxcat-*", "examples/aluxcat-*"]
+exclude = ["concat"]
+
+[workspace.package]
+authors = ["Tomislav Grospic <grospic@gmail.com>"]
+edition = "2024"
+homepage = "https://alux.network"
+repository = "https://github.com/alux-network/aluxcat"
+license = "MIT"
+rust-version = "1.97"
+
+[workspace.dependencies]
+aluxcat = { version = "0.1.0", path = "aluxcat" }
+aluxcat-ad = { version = "0.1.0", path = "crates/aluxcat-ad" }
+aluxcat-array = { version = "0.1.0", path = "aluxcat-array" }
+aluxcat-both = { version = "0.1.0", path = "crates/aluxcat-both" }
+aluxcat-category = { version = "0.1.0", path = "aluxcat-category" }
+aluxcat-chain = { version = "0.1.0", path = "crates/aluxcat-chain" }
+aluxcat-choice = { version = "0.1.0", path = "crates/aluxcat-choice" }
+aluxcat-circuit = { version = "0.1.0", path = "crates/aluxcat-circuit" }
+aluxcat-demand = { version = "0.1.0", path = "crates/aluxcat-demand" }
+aluxcat-distribution = { version = "0.1.0", path = "crates/aluxcat-distribution" }
+aluxcat-fn = { version = "0.1.0", path = "crates/aluxcat-fn" }
+aluxcat-glsl = { version = "0.1.0", path = "crates/aluxcat-glsl" }
+aluxcat-gui = { version = "0.1.0", path = "crates/aluxcat-gui" }
+aluxcat-incremental = { version = "0.1.0", path = "crates/aluxcat-incremental" }
+aluxcat-interval = { version = "0.1.0", path = "crates/aluxcat-interval" }
+aluxcat-iso = { version = "0.1.0", path = "crates/aluxcat-iso" }
+aluxcat-linear = { version = "0.1.0", path = "aluxcat-linear" }
+aluxcat-local = { version = "0.1.0", path = "crates/aluxcat-local" }
+aluxcat-macros = { version = "0.1.0", path = "macros/aluxcat-macros" }
+aluxcat-matrix = { version = "0.1.0", path = "crates/aluxcat-matrix" }
+aluxcat-mealy = { version = "0.1.0", path = "crates/aluxcat-mealy" }
+aluxcat-num = { version = "0.1.0", path = "aluxcat-num" }
+aluxcat-rep = { version = "0.1.0", path = "aluxcat-rep" }
+aluxcat-series = { version = "0.1.0", path = "crates/aluxcat-series" }
+aluxcat-smt = { version = "0.1.0", path = "crates/aluxcat-smt" }
+aluxcat-stack = { version = "0.1.0", path = "crates/aluxcat-stack" }
+aluxcat-standardize = { version = "0.1.0", path = "crates/aluxcat-standardize" }
+aluxcat-term = { version = "0.1.0", path = "crates/aluxcat-term" }
+aluxcat-traced = { version = "0.1.0", path = "aluxcat-traced" }
+aluxcat-verilog = { version = "0.1.0", path = "crates/aluxcat-verilog" }
+
+alux-ext = "0.3"
+alux-laws = "0.1"
+alux-laws-check = "0.1"
+alux-sdk = "0.7"
+alux-shape = "0.3"
+
+anyhow = "1"
+proc-macro2 = "1"
+quote = "1"
+syn = { version = "3", features = ["full"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[workspace.lints.rust]
+missing_docs = "warn"
+unsafe_code = "forbid"
+
+[workspace.lints.rustdoc]
+broken_intra_doc_links = "deny"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+module_name_repetitions = "allow"
+must_use_candidate = "allow"
+# Morphism types between products, coproducts, and exponentials are the vocabulary, not complexity.
+type_complexity = "allow"
+# Categorical code names objects and morphisms `a`, `b`, `f`, `g`, as the literature does.
+many_single_char_names = "allow"
