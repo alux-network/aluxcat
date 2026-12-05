@@ -1,0 +1,27 @@
+[package]
+name = "aluxcat-fft"
+version = "0.1.0"
+description = "A radix-2 FFT written as ordinary Rust, run, checked against the DFT, and drawn as its butterfly circuit"
+authors.workspace = true
+edition.workspace = true
+homepage.workspace = true
+repository.workspace = true
+license.workspace = true
+rust-version.workspace = true
+readme = "README.md"
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+alux-ext.workspace = true
+alux-shape.workspace = true
+aluxcat-array.workspace = true
+aluxcat-category.workspace = true
+aluxcat-circuit.workspace = true
+aluxcat-fn.workspace = true
+aluxcat-num.workspace = true
+aluxcat-rep.workspace = true
+aluxcat-term.workspace = true
+aluxcat-verilog.workspace = true
