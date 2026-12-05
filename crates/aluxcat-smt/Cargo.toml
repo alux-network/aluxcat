@@ -1,0 +1,25 @@
+[package]
+name = "aluxcat-smt"
+version = "0.1.0"
+description = "A circuit written as SMT-LIB definitions, for a solver to reason about"
+documentation = "https://docs.rs/aluxcat-smt"
+authors.workspace = true
+edition.workspace = true
+homepage.workspace = true
+repository.workspace = true
+license.workspace = true
+rust-version.workspace = true
+readme = "README.md"
+
+[lints]
+workspace = true
+
+[dependencies]
+alux-ext.workspace = true
+aluxcat-circuit.workspace = true
+anyhow.workspace = true
+
+[dev-dependencies]
+aluxcat-category.workspace = true
+aluxcat-num.workspace = true
+aluxcat-traced.workspace = true
