@@ -1,0 +1,33 @@
+[package]
+name = "aluxcat-ad"
+version = "0.1.0"
+description = "Automatic differentiation as a category: each morphism paired with its derivative in another category"
+documentation = "https://docs.rs/aluxcat-ad"
+authors.workspace = true
+edition.workspace = true
+homepage.workspace = true
+repository.workspace = true
+license.workspace = true
+rust-version.workspace = true
+readme = "README.md"
+
+[lints]
+workspace = true
+
+[dependencies]
+alux-ext.workspace = true
+aluxcat-category.workspace = true
+aluxcat-array.workspace = true
+aluxcat-linear.workspace = true
+aluxcat-num.workspace = true
+aluxcat-rep.workspace = true
+aluxcat-fn.workspace = true
+alux-shape.workspace = true
+
+[dev-dependencies]
+alux-laws.workspace = true
+alux-laws-check.workspace = true
+aluxcat-category = { workspace = true, features = ["laws"] }
+aluxcat-array.workspace = true
+aluxcat-num = { workspace = true, features = ["laws"] }
+aluxcat-term.workspace = true
