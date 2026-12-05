@@ -1,0 +1,27 @@
+[package]
+name = "aluxcat-incremental"
+version = "0.1.0"
+description = "Categories interpreted as incremental computation: each morphism with the exact change it makes for a change of its input"
+documentation = "https://docs.rs/aluxcat-incremental"
+authors.workspace = true
+edition.workspace = true
+homepage.workspace = true
+repository.workspace = true
+license.workspace = true
+rust-version.workspace = true
+readme = "README.md"
+
+[lints]
+workspace = true
+
+[dependencies]
+alux-shape.workspace = true
+aluxcat-fn.workspace = true
+aluxcat-rep.workspace = true
+aluxcat-category.workspace = true
+aluxcat-array.workspace = true
+aluxcat-num.workspace = true
+
+[dev-dependencies]
+alux-ext.workspace = true
+aluxcat-category.workspace = true
