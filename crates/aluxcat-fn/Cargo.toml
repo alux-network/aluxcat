@@ -1,0 +1,32 @@
+[package]
+name = "aluxcat-fn"
+version = "0.1.0"
+description = "Categories interpreted as Rust functions"
+documentation = "https://docs.rs/aluxcat-fn"
+authors.workspace = true
+edition.workspace = true
+homepage.workspace = true
+repository.workspace = true
+license.workspace = true
+rust-version.workspace = true
+readme = "README.md"
+
+[lints]
+workspace = true
+
+[dependencies]
+aluxcat-category.workspace = true
+aluxcat-array.workspace = true
+aluxcat-num.workspace = true
+aluxcat-rep.workspace = true
+aluxcat-linear.workspace = true
+alux-shape.workspace = true
+
+[dev-dependencies]
+aluxcat-category = { workspace = true, features = ["laws"] }
+aluxcat-num = { workspace = true, features = ["laws"] }
+aluxcat-rep = { workspace = true, features = ["laws"] }
+aluxcat-linear = { workspace = true, features = ["laws"] }
+aluxcat-array = { workspace = true, features = ["laws"] }
+alux-laws.workspace = true
+alux-laws-check.workspace = true
