@@ -1,0 +1,33 @@
+[package]
+name = "aluxcat-mealy"
+version = "0.1.0"
+description = "Categories interpreted as Mealy machines: synchronous programs with delay and feedback, run over streams"
+documentation = "https://docs.rs/aluxcat-mealy"
+authors.workspace = true
+edition.workspace = true
+homepage.workspace = true
+repository.workspace = true
+license.workspace = true
+rust-version.workspace = true
+readme = "README.md"
+
+[lints]
+workspace = true
+
+[dependencies]
+alux-shape.workspace = true
+aluxcat-category.workspace = true
+aluxcat-array.workspace = true
+aluxcat-fn.workspace = true
+aluxcat-num.workspace = true
+aluxcat-rep.workspace = true
+aluxcat-traced.workspace = true
+
+[dev-dependencies]
+alux-ext.workspace = true
+aluxcat-circuit.workspace = true
+aluxcat-term.workspace = true
+alux-laws.workspace = true
+alux-laws-check.workspace = true
+aluxcat-category = { workspace = true, features = ["laws"] }
+aluxcat-traced = { workspace = true, features = ["laws"] }
