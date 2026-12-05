@@ -45,3 +45,6 @@ aluxcat-smt.workspace = true
 aluxcat-term.workspace = true
 aluxcat-traced.workspace = true
 aluxcat-verilog.workspace = true
+
+[dev-dependencies]
+alux-shape.workspace = true

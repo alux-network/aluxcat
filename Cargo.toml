@@ -72,3 +72,15 @@ must_use_candidate = "allow"
 type_complexity = "allow"
 # Categorical code names objects and morphisms `a`, `b`, `f`, `g`, as the literature does.
 many_single_char_names = "allow"
+
+[workspace.metadata.release]
+push = true
+push-remote = "upstream"
+tag = true
+allow-branch = ["master"]
+sign-commit = true
+sign-tag = true
+consolidate-commits = true
+pre-release-commit-message = "chore: release"
+# A workspace crate is required at its full version, so each release raises what its dependents require.
+dependent-version = "upgrade"

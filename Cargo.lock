@@ -78,6 +78,7 @@ name = "aluxcat"
 version = "0.1.0"
 dependencies = [
  "alux-ext",
+ "alux-shape",
  "aluxcat-ad",
  "aluxcat-array",
  "aluxcat-both",
@@ -377,15 +378,6 @@ dependencies = [
 name = "aluxcat-macros"
 version = "0.1.0"
 dependencies = [
- "alux-ext",
- "alux-shape",
- "aluxcat-array",
- "aluxcat-category",
- "aluxcat-circuit",
- "aluxcat-fn",
- "aluxcat-num",
- "aluxcat-rep",
- "aluxcat-term",
  "proc-macro2",
  "quote",
  "syn",

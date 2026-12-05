@@ -87,7 +87,7 @@ just package
 - A law that holds only for some inputs states its precondition as a morphism: `guarded(pre, agree(lhs, rhs))`.
 - Write a law as a method returning `anyhow::Result<()>` that fails with `ensure!` or `bail!`.
 - Interpreters that are not functions state their adequacy in their tests: bounds hold every value, updates equal recomputation, derivatives match calculus.
-- Circuits and terms pin what they draw and print; gold files live in `macros/aluxcat-macros/tests/gold`, rewritten with `UPDATE_GOLD=1`.
+- Circuits and terms pin what they draw and print; gold files live in `aluxcat/tests/gold`, rewritten with `UPDATE_GOLD=1`.
 - Treat finite tests as executable evidence, not universal proof.
 
 ## Change workflow

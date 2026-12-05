@@ -22,13 +22,3 @@ proc-macro2.workspace = true
 quote.workspace = true
 syn.workspace = true
 
-[dev-dependencies]
-alux-ext.workspace = true
-aluxcat-category.workspace = true
-aluxcat-fn.workspace = true
-aluxcat-num.workspace = true
-aluxcat-rep.workspace = true
-aluxcat-array.workspace = true
-alux-shape.workspace = true
-aluxcat-term.workspace = true
-aluxcat-circuit.workspace = true
