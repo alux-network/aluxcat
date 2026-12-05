@@ -1,0 +1,18 @@
+[package]
+name = "aluxcat-scan"
+version = "0.1.0"
+description = "Prefix sums written as ordinary Rust, serial and parallel, run and drawn as circuits of different depth"
+authors.workspace = true
+edition.workspace = true
+homepage.workspace = true
+repository.workspace = true
+license.workspace = true
+rust-version.workspace = true
+readme = "README.md"
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+aluxcat.workspace = true
