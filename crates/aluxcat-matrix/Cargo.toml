@@ -1,0 +1,25 @@
+[package]
+name = "aluxcat-matrix"
+version = "0.1.0"
+description = "Categories interpreted as matrices: linear maps between vectors of scalars"
+documentation = "https://docs.rs/aluxcat-matrix"
+authors.workspace = true
+edition.workspace = true
+homepage.workspace = true
+repository.workspace = true
+license.workspace = true
+rust-version.workspace = true
+readme = "README.md"
+
+[lints]
+workspace = true
+
+[dependencies]
+aluxcat-category.workspace = true
+aluxcat-linear.workspace = true
+
+[dev-dependencies]
+alux-ext.workspace = true
+aluxcat-ad.workspace = true
+aluxcat-category.workspace = true
+aluxcat-num.workspace = true
