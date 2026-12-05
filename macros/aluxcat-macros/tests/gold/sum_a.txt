@@ -1,0 +1,21 @@
+add ∘ (add ∘ (add ∘ (add ∘ (at 0 △ at 1) △ at 2) △ at 3) △ at 4)
+
+digraph {
+  rankdir=LR;
+  node [shape=Mrecord];
+  c0 [label="{In|{<o0>|<o1>|<o2>|<o3>|<o4>}}"];
+  c1 [label="{{<i0>|<i1>}|+|{<o0>}}"];
+  c2 [label="{{<i0>|<i1>}|+|{<o0>}}"];
+  c3 [label="{{<i0>|<i1>}|+|{<o0>}}"];
+  c4 [label="{{<i0>|<i1>}|+|{<o0>}}"];
+  c5 [label="{{<i0>}|Out}"];
+  c0:o0 -> c1:i0;
+  c0:o1 -> c1:i1;
+  c1:o0 -> c2:i0;
+  c0:o2 -> c2:i1;
+  c2:o0 -> c3:i0;
+  c0:o3 -> c3:i1;
+  c3:o0 -> c4:i0;
+  c0:o4 -> c4:i1;
+  c4:o0 -> c5:i0;
+}

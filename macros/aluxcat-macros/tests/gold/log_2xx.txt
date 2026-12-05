@@ -1,0 +1,18 @@
+log ∘ mul ∘ (mul ∘ (const 2.0 △ id) △ id)
+
+digraph {
+  rankdir=LR;
+  node [shape=Mrecord];
+  c0 [label="{In|{<o0>}}"];
+  c1 [label="{2.0|{<o0>}}"];
+  c2 [label="{{<i0>|<i1>}|×|{<o0>}}"];
+  c3 [label="{{<i0>|<i1>}|×|{<o0>}}"];
+  c4 [label="{{<i0>}|log|{<o0>}}"];
+  c5 [label="{{<i0>}|Out}"];
+  c1:o0 -> c2:i0;
+  c0:o0 -> c2:i1;
+  c2:o0 -> c3:i0;
+  c0:o0 -> c3:i1;
+  c3:o0 -> c4:i0;
+  c4:o0 -> c5:i0;
+}

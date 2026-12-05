@@ -1,0 +1,10 @@
+id △ id
+
+digraph {
+  rankdir=LR;
+  node [shape=Mrecord];
+  c0 [label="{In|{<o0>}}"];
+  c1 [label="{{<i0>|<i1>}|Out}"];
+  c0:o0 -> c1:i0;
+  c0:o0 -> c1:i1;
+}

@@ -1,0 +1,12 @@
+mul
+
+digraph {
+  rankdir=LR;
+  node [shape=Mrecord];
+  c0 [label="{In|{<o0>|<o1>}}"];
+  c1 [label="{{<i0>|<i1>}|×|{<o0>}}"];
+  c2 [label="{{<i0>}|Out}"];
+  c0:o0 -> c1:i0;
+  c0:o1 -> c1:i1;
+  c1:o0 -> c2:i0;
+}

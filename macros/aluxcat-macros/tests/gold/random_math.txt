@@ -1,0 +1,23 @@
+mul ∘ (exr △ exr) ∘ (id △ sub ∘ (const 4.0 △ add ∘ (exr △ mul ∘ (exl △ const 3.0))))
+
+digraph {
+  rankdir=LR;
+  node [shape=Mrecord];
+  c0 [label="{In|{<o0>|<o1>}}"];
+  c1 [label="{4.0|{<o0>}}"];
+  c2 [label="{3.0|{<o0>}}"];
+  c3 [label="{{<i0>|<i1>}|×|{<o0>}}"];
+  c4 [label="{{<i0>|<i1>}|+|{<o0>}}"];
+  c5 [label="{{<i0>|<i1>}|−|{<o0>}}"];
+  c6 [label="{{<i0>|<i1>}|×|{<o0>}}"];
+  c7 [label="{{<i0>}|Out}"];
+  c0:o0 -> c3:i0;
+  c2:o0 -> c3:i1;
+  c0:o1 -> c4:i0;
+  c3:o0 -> c4:i1;
+  c1:o0 -> c5:i0;
+  c4:o0 -> c5:i1;
+  c5:o0 -> c6:i0;
+  c5:o0 -> c6:i1;
+  c6:o0 -> c7:i0;
+}

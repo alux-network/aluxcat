@@ -1,0 +1,9 @@
+exl
+
+digraph {
+  rankdir=LR;
+  node [shape=Mrecord];
+  c0 [label="{In|{<o0>|<o1>}}"];
+  c1 [label="{{<i0>}|Out}"];
+  c0:o0 -> c1:i0;
+}
