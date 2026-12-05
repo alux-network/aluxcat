@@ -1,0 +1,31 @@
+[package]
+name = "aluxcat-linear"
+version = "0.1.0"
+description = "Linear maps as morphisms: zero, scaling, and summing, the vocabulary derivatives are stated in"
+documentation = "https://docs.rs/aluxcat-linear"
+authors.workspace = true
+edition.workspace = true
+homepage.workspace = true
+repository.workspace = true
+license.workspace = true
+rust-version.workspace = true
+readme = "README.md"
+
+[features]
+# Compiles the laws every interpreter must satisfy, for that interpreter's tests.
+laws = ["dep:alux-laws", "dep:anyhow"]
+
+[package.metadata.docs.rs]
+features = ["laws"]
+
+[lints]
+workspace = true
+
+[dependencies]
+aluxcat-category.workspace = true
+alux-ext.workspace = true
+alux-laws = { workspace = true, optional = true }
+anyhow = { workspace = true, optional = true }
+
+[dev-dependencies]
+aluxcat-linear = { workspace = true, features = ["laws"] }
