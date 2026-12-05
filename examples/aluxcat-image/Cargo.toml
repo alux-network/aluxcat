@@ -1,0 +1,18 @@
+[package]
+name = "aluxcat-image"
+version = "0.1.0"
+description = "Functional images written as ordinary Rust: regions and shades of the plane, rendered as text and as GLSL"
+authors.workspace = true
+edition.workspace = true
+homepage.workspace = true
+repository.workspace = true
+license.workspace = true
+rust-version.workspace = true
+readme = "README.md"
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+aluxcat.workspace = true
