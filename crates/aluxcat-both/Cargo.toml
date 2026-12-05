@@ -1,0 +1,32 @@
+[package]
+name = "aluxcat-both"
+version = "0.1.0"
+description = "Two interpretations of one morphism at once; with linear maps and circuits, concat's LC"
+documentation = "https://docs.rs/aluxcat-both"
+authors.workspace = true
+edition.workspace = true
+homepage.workspace = true
+repository.workspace = true
+license.workspace = true
+rust-version.workspace = true
+readme = "README.md"
+
+[lints]
+workspace = true
+
+[dependencies]
+alux-shape.workspace = true
+aluxcat-array.workspace = true
+aluxcat-category.workspace = true
+aluxcat-fn.workspace = true
+aluxcat-num.workspace = true
+aluxcat-rep.workspace = true
+aluxcat-linear.workspace = true
+
+[dev-dependencies]
+alux-ext.workspace = true
+aluxcat-category.workspace = true
+aluxcat-term.workspace = true
+aluxcat-ad.workspace = true
+aluxcat-matrix.workspace = true
+aluxcat-circuit.workspace = true
