@@ -1,0 +1,24 @@
+[package]
+name = "aluxcat-glsl"
+version = "0.1.0"
+description = "A circuit written as a GLSL function: one statement per shared component"
+documentation = "https://docs.rs/aluxcat-glsl"
+authors.workspace = true
+edition.workspace = true
+homepage.workspace = true
+repository.workspace = true
+license.workspace = true
+rust-version.workspace = true
+readme = "README.md"
+
+[lints]
+workspace = true
+
+[dependencies]
+alux-ext.workspace = true
+aluxcat-circuit.workspace = true
+
+[dev-dependencies]
+aluxcat-category.workspace = true
+aluxcat-num.workspace = true
+aluxcat-traced.workspace = true
