@@ -142,6 +142,14 @@ The screened 32-seed run attempts 582 trajectories and records 103,665 rows: 103
 | Adam | early | 1600 | 0.238 | 0.258 | 0.961 |
 | Adam | late | 4748 | 0.202 | 0.226 | 0.946 |
 
+The paired-control figure reads the saved rows, without retraining:
+
+```sh
+cargo run --release -p aluxcat-deep --example optimizer_controls -- target/loss_trajectories/rows.csv examples/aluxcat-deep/optimizer-controls.svg
+```
+
+![Paired optimizer branches on averaging trajectories, m=16: medians and IQR of the displacement cosine to −g](optimizer-controls.svg)
+
 Entries are medians, not an additive decomposition. On early Adam steps the norm-matched branch's median cosine to the exact branch is 0.973, compared with 0.961 for the original estimate. Its cosine to −g is 0.190, so improving agreement with the paired control does not necessarily improve alignment with −g.
 
 Exact-gradient Adam still provides a separate trajectory control: it has 13 non-descent steps in its first 50 and 40 in its last 150. Its gradient and displacement norms shrink substantially between phases. Raw pooled non-descent counts do not measure the relative importance of those steps.
