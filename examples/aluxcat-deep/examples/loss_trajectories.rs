@@ -12,7 +12,7 @@
 
 use aluxcat_deep::{
     Adam, Decoding, Learner, Momentum, Optimizer, Params, Radius, Sensitivity, Setup, Sgd, SplitMix64, Step, Vector,
-    crossings, diagnose, displace, flatten, loss, probe_point, samples, unflatten, value_loss,
+    control, crossings, diagnose, displace, flatten, loss, probe_point, resolved, samples, unflatten, value_loss,
 };
 use std::cell::Cell;
 use std::fmt::Write as _;
@@ -20,6 +20,8 @@ use std::path::PathBuf;
 
 /// The probe radius, per coordinate.
 const H: f64 = 1e-4;
+/// Stops a run at loss above this descriptive screening threshold.
+const LOSS_LIMIT: f64 = 100.0;
 /// Momentum `μ`.
 const MU: f64 = 0.9;
 /// Adam's `β₁`, `β₂` and stabilizer `ε_adam`.
@@ -71,6 +73,7 @@ struct Counts {
 }
 
 /// One row: one step of one run.
+#[derive(Clone)]
 struct Row {
     optimizer: &'static str,
     rate: f64,
@@ -89,6 +92,9 @@ struct Row {
     probe_crossings: usize,
     step_crossings: usize,
     status: &'static str,
+    paired: Option<aluxcat_deep::Control>,
+    exact_loss_after: Option<f64>,
+    matched_loss_after: Option<f64>,
 }
 
 struct Config {
@@ -140,6 +146,7 @@ fn main() {
             }
         }
     }
+    let valid_rows: Vec<Row> = rows.iter().filter(|r| r.status == "ok").cloned().collect();
     let elapsed = started.elapsed();
     summarize(&rows, &runs, config.steps);
     eprintln!("{} rows in {:.1}s", rows.len(), elapsed.as_secs_f64());
@@ -147,11 +154,11 @@ fn main() {
         std::fs::create_dir_all(dir).expect("create the output directory");
         std::fs::write(dir.join("rows.csv"), csv(&rows)).expect("write rows.csv");
         std::fs::write(dir.join("manifest.txt"), manifest(&config)).expect("write manifest.txt");
-        std::fs::write(dir.join("figure.svg"), figure(&rows, &runs)).expect("write figure.svg");
+        std::fs::write(dir.join("figure.svg"), figure(&valid_rows, &runs)).expect("write figure.svg");
         eprintln!("wrote {}", dir.display());
     }
     if let Some(path) = &config.svg {
-        std::fs::write(path, figure(&rows, &runs)).expect("write the figure");
+        std::fs::write(path, figure(&valid_rows, &runs)).expect("write the figure");
     }
 }
 
@@ -177,19 +184,32 @@ impl Run<'_> {
         let exact = |p: &Params| flatten(&loss(p, samples).1);
         let start = Learner { p: probe_point(), state: optimizer.initial(), rng: SplitMix64(self.seed.unwrap_or(0)) };
         let mut rows = Vec::new();
-        let result = setup.run(&mut oracle, exact, start, steps, |t, before, step| {
-            rows.push(self.evaluate(&counts, t, &before.p, step));
-        });
-        let failed = result.err();
-        if let (Some(t), Some(row)) = (failed, rows.last_mut()) {
-            debug_assert_eq!(row.step, t);
-            row.status = "diverged";
+        let mut learner = start;
+        let mut failed = None;
+        for t in 0..steps {
+            let (next, step) = setup.step(&mut oracle, exact, &learner);
+            let row = self.evaluate(&counts, t, &learner.p, &learner.state, optimizer, &step);
+            let halted = row.status != "ok";
+            rows.push(row);
+            if halted {
+                failed = Some(t);
+                break;
+            }
+            learner = next;
         }
         (rows, failed)
     }
 
     /// The evaluator: the exact gradient at the pre-update point against the step, by its own queries.
-    fn evaluate(&self, counts: &Counts, t: usize, p: &Params, step: &Step) -> Row {
+    fn evaluate<O: Optimizer>(
+        &self,
+        counts: &Counts,
+        t: usize,
+        p: &Params,
+        state: &O::State,
+        optimizer: &O,
+        step: &Step,
+    ) -> Row {
         let samples = self.samples;
         counts.evaluator_gradients.set(counts.evaluator_gradients.get() + 1);
         let (loss_before, gradient) = loss(p, samples);
@@ -216,6 +236,25 @@ impl Run<'_> {
             .map(|q| crossings(p, &q, samples))
             .sum();
         let finite = loss_after.is_finite() && step.displacement.iter().all(|d| d.is_finite());
+        let status = if !finite {
+            "nonfinite"
+        } else if loss_before > LOSS_LIMIT || loss_after > LOSS_LIMIT {
+            "loss_limit"
+        } else if !resolved(&x, &step.observations, H) {
+            "unresolved_probe"
+        } else {
+            "ok"
+        };
+        let paired =
+            (status == "ok").then(|| control(optimizer, state, &g, &step.decoded.estimate, &step.displacement));
+        let exact_loss_after = paired.map(|c| {
+            counts.evaluator_values.set(counts.evaluator_values.get() + 1);
+            value_loss(&displace(p, &c.exact_step), samples)
+        });
+        let matched_loss_after = paired.and_then(|c| c.matched_step).map(|dp| {
+            counts.evaluator_values.set(counts.evaluator_values.get() + 1);
+            value_loss(&displace(p, &dp), samples)
+        });
         Row {
             optimizer: self.optimizer,
             rate: self.rate,
@@ -233,7 +272,10 @@ impl Run<'_> {
             shadow,
             probe_crossings,
             step_crossings: if finite { crossings(p, &next, samples) } else { 0 },
-            status: if finite { "ok" } else { "nonfinite" },
+            status,
+            paired,
+            exact_loss_after,
+            matched_loss_after,
         }
     }
 }
@@ -312,7 +354,33 @@ fn csv(rows: &[Row]) -> String {
             r.status
         );
     }
-    s
+    let mut expanded = String::new();
+    for (i, line) in s.lines().enumerate() {
+        if i == 0 {
+            let _ = writeln!(
+                expanded,
+                "{line},control_cosine,learner_to_control_cosine,control_ratio,control_loss_after,matched_cosine,matched_to_control_cosine,matched_ratio,matched_loss_after"
+            );
+        } else {
+            let r = &rows[i - 1];
+            let c = r.paired;
+            let matched_to_control =
+                c.and_then(|v| v.matched_step.and_then(|dp| aluxcat_deep::cosine(&dp, &v.exact_step)));
+            let _ = writeln!(
+                expanded,
+                "{line},{},{},{},{},{},{},{},{}",
+                opt(c.and_then(|v| v.exact.displacement_cosine)),
+                opt(c.and_then(|v| v.learner_to_exact)),
+                opt(c.and_then(|v| v.exact.displacement_ratio)),
+                opt(r.exact_loss_after),
+                opt(c.and_then(|v| v.matched.and_then(|d| d.displacement_cosine))),
+                opt(matched_to_control),
+                opt(c.and_then(|v| v.matched.and_then(|d| d.displacement_ratio))),
+                opt(r.matched_loss_after)
+            );
+        }
+    }
+    expanded
 }
 
 fn manifest(config: &Config) -> String {
@@ -341,6 +409,8 @@ fn manifest(config: &Config) -> String {
          momentum = rate {:e}, mu {MU}, v' = mu v + g, dp = -rate v', v0 = 0, no dampening, no Nesterov, no weight decay\n\
          adam = rate {:e}, beta1 {b1}, beta2 {b2}, eps_adam {eps:e}, bias-corrected, no weight decay\n\
          rate_calibration = exact-gradient baseline, {} steps, grid {RATES:?}, lowest final loss; frozen before probing runs\n\
+         screening = loss_limit 100; reject terminal and subsequent steps; probe offset error <= 1%\n\
+         controls = same pre-update optimizer state, exact and exact-norm-matched branches; neither advances training\n\
          steps = {}\n",
         git(&["rev-parse", "HEAD"]),
         if dirty { " (dirty working tree)" } else { "" },
@@ -378,7 +448,7 @@ fn label(sensitivity: Sensitivity) -> String {
 
 type RunId = (&'static str, Sensitivity, Option<u64>, Option<usize>);
 
-/// Per optimizer and learner: failed runs, final loss, and how estimates and steps aligned.
+/// Per optimizer and learner: stopped runs, completed final losses, and retained-step diagnostics.
 fn summarize(rows: &[Row], runs: &[RunId], steps: usize) {
     eprintln!(
         "optimizer learner              runs failed  final loss median [IQR]          cos(ĝ,g) med  cos(Δp,−g) med  ‖Δp‖/‖g‖ med  non-descent  above start  queries/run"
@@ -387,7 +457,10 @@ fn summarize(rows: &[Row], runs: &[RunId], steps: usize) {
         for sensitivity in sensitivities() {
             let ours: Vec<&RunId> = runs.iter().filter(|r| r.0 == name && r.1 == sensitivity).collect();
             let failed = ours.iter().filter(|r| r.3.is_some()).count();
-            let mine: Vec<&Row> = rows.iter().filter(|r| r.optimizer == name && r.sensitivity == sensitivity).collect();
+            let mine: Vec<&Row> = rows
+                .iter()
+                .filter(|r| r.optimizer == name && r.sensitivity == sensitivity && r.status == "ok")
+                .collect();
             let finals: Vec<f64> =
                 mine.iter().filter(|r| r.step + 1 == steps && r.loss_after.is_finite()).map(|r| r.loss_after).collect();
             let med = |f: &dyn Fn(&Row) -> Option<f64>| {

@@ -2,6 +2,7 @@
 //! the probes that recover a gradient from loss values alone, read by averaging and by least squares, and the
 //! training trajectories that compose observation, decoding, an optimizer and the parameter update.
 
+mod control;
 mod data;
 mod estimate;
 mod evaluate;
@@ -11,6 +12,7 @@ mod probe;
 mod train;
 mod trajectory;
 
+pub use control::*;
 pub use data::*;
 pub use estimate::*;
 pub use evaluate::*;

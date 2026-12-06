@@ -81,7 +81,7 @@ With `P` the parameters, `D` the 25 grid samples and `S` an optimizer's state:
 | Decoder: nonempty observations `→` sensitivity | averaging or minimum-norm least squares; no observations decode to nothing | [`Decoding`](src/estimate.rs) |
 | Optimizer `(S, ĝ) → (S, Δp)` | pure transitions, invalid configurations refused at construction | [`Optimizer`](src/optimize.rs) |
 | Update `(p, Δp) ↦ p + Δp` | the parameters' own `Additive` | [`displace`](src/evaluate.rs) |
-| Trajectory | observe, decode, optimizer step, update, repeated from explicit parameters, optimizer state and random state; stops at the first non-finite step | [`Setup::step`, `Setup::run`](src/trajectory.rs) |
+| Trajectory | observe, decode, optimizer step, update, repeated from explicit parameters, optimizer state and random state; run driver stops at the declared loss/resolution boundary | [`Setup::step`, `Setup::run`](src/trajectory.rs) |
 | Evaluation `(g, ĝ, Δp) ↦ diagnostics` | cosines and norm ratios are undefined (`None`) at zero norm, never 0 | [`diagnose`](src/evaluate.rs) |
 
 The optimizers, with configuration fixed:
@@ -113,45 +113,37 @@ cargo run --release -p aluxcat-deep --example loss_trajectories -- --calibrate
 cargo run --release -p aluxcat-deep --example loss_trajectories -- --out target/loss_trajectories --svg examples/aluxcat-deep/loss_trajectories.svg
 ```
 
-The second command takes about 4.5 minutes on one CPU. It writes `rows.csv` (one row per run and step, 116,400 rows, values to 17 significant digits), `manifest.txt` (source commit, dataset, parameter order, initial point, seeds and every setting) and `figure.svg`, and prints the summary below to stderr. `--seeds N` and `--steps N` shrink a smoke run.
+The second command takes about 4.5 minutes on one CPU. It writes `rows.csv` (one row per run and step, 103,665 rows including terminal stopping records, values to 17 significant digits), `manifest.txt` (source commit, dataset, parameter order, initial point, seeds and every setting) and `figure.svg`, and prints a retained-step overview to stderr. `--seeds N` and `--steps N` shrink a smoke run.
 
 Each row carries the optimizer, rate, estimator, directions, seed, step, cumulative learner queries, the evaluator's value queries and gradient evaluations (counted apart), radius, loss before and after the step, `‖g‖`, `‖ĝ‖`, `‖Δp‖`, `cos(ĝ, g)`, `‖ĝ‖/‖g‖`, `cos(Δp, −g)`, `‖Δp‖/‖g‖`, `⟨g, Δp⟩`, rank and condition (or `deficient`) for least squares, the other decoder's cosine and ratio on the same observations, activation crossings of the probes and of the step, and a status.
 
 ![Loss, estimate alignment, step alignment and step size along training, per optimizer](loss_trajectories.svg)
 
-Panels by optimizer, and by column the loss before the step, `cos(ĝ, g)`, `cos(Δp, −g)` and `‖Δp‖/‖g‖`: per learner the median over seeds and the interquartile band. Loss values above 1e2 sit on the top edge, marked in the panel.
+Panels by optimizer, and by column the loss before the step, `cos(ĝ, g)`, `cos(Δp, −g)` and `‖Δp‖/‖g‖`: per learner the median over retained seeds and the interquartile band; no terminal or post-stopping row is included. Loss values above 1e2 sit on the top edge, marked in the panel.
 
-### Results
+### Paired controls and numerical screening
 
-| Optimizer | Learner | Final loss, median [IQR] | `cos(ĝ, g)` | `cos(Δp, −g)` | Non-descent steps | Runs above start | Queries per run |
-|---|---|---|---:|---:|---:|---:|---:|
-| SGD | exact | 2.20e-3 | 1.000 | 1.000 | 0/200 | 0/1 | 0 |
-| SGD | coordinates | 2.21e-3 | 0.999 | 0.999 | 0/200 | 0/1 | 5200 |
-| SGD | average m=4 | 8.30e-4 [2.29e-4, 4.95e-3] | 0.497 | 0.497 | 1/6400 | 0/32 | 1600 |
-| SGD | average m=16 | 1.24e-3 [1.16e-4, 2.60e-3] | 0.777 | 0.777 | 0/6400 | 0/32 | 6400 |
-| SGD | least squares m=4 | 4.59e-3 [2.74e-3, 8.37e-3] | 0.532 | 0.532 | 0/6400 | 0/32 | 1600 |
-| SGD | least squares m=13 | 2.24e-3 [2.16e-3, 2.29e-3] | 1.000 | 1.000 | 0/6400 | 0/32 | 5200 |
-| SGD | least squares m=16 | 2.21e-3 [2.21e-3, 2.22e-3] | 0.999 | 0.999 | 0/6400 | 0/32 | 6400 |
-| momentum | exact | 1.42e-5 | 1.000 | 0.612 | 36/200 | 0/1 | 0 |
-| momentum | average m=4 | 4.07e75 [1.31e61, 1.43e104] | 0.500 | −0.372 | 4961/6400 | 24/32 | 1600 |
-| momentum | average m=16 | 2.31e1 [6.83e0, 3.26e93] | 0.775 | 0.058 | 3017/6400 | 16/32 | 6400 |
-| momentum | least squares m=4 | 5.38e0 [2.05e-2, 6.97e0] | 0.541 | 0.260 | 1720/6400 | 3/32 | 1600 |
-| momentum | least squares m=13 | 2.88e-6 [4.82e-8, 2.31e-5] | 1.000 | 0.551 | 1263/6400 | 0/32 | 5200 |
-| momentum | least squares m=16 | 1.05e-5 [8.89e-6, 1.13e-5] | 1.000 | 0.583 | 1139/6400 | 0/32 | 6400 |
-| Adam | exact | 6.02e-9 | 1.000 | 0.501 | 53/200 | 0/1 | 0 |
-| Adam | average m=16 | 9.59e-1 [5.11e-3, 5.38e0] | 0.778 | 0.208 | 1094/6400 | 4/32 | 6400 |
-| Adam | least squares m=4 | 5.85e0 [5.12e0, 1.15e1] | 0.539 | 0.188 | 1492/6400 | 6/32 | 1600 |
-| Adam | least squares m=13 | 5.54e-8 [3.10e-8, 9.82e-8] | 1.000 | 0.303 | 928/6400 | 0/32 | 5200 |
-| Adam | least squares m=16 | 1.34e-8 [1.13e-8, 1.67e-8] | 1.000 | 0.445 | 1518/6400 | 0/32 | 6400 |
+At each retained pre-update point, `control` in `src/control.rs` applies the exact gradient and an exact-norm-matched estimate to the learner's current optimizer state. Neither branch commits its parameters or state. The original learner alone advances training. Norm matching is a privileged one-step diagnostic, not another value-only learner or a separately trained trajectory.
 
-Cosines are medians over all steps and seeds. The full table, every learner included, is the run's stderr. No run left the finite numbers, but momentum with averaging ended above its starting loss in 16 to 24 of 32 runs, with losses up to 1e118: those trajectories diverged without overflowing.
+The CSV adds `control_cosine`, `learner_to_control_cosine`, `control_ratio`, `control_loss_after`, `matched_cosine`, `matched_to_control_cosine`, `matched_ratio` and `matched_loss_after`. Every branch uses the same specified summed squared-error objective. Evaluator value queries include the hypothetical branch evaluations and remain separate from learner queries.
 
-What the run shows:
+A run stops at its first pre- or post-update loss above 100, a nonfinite step, or a realized probe offset differing from its request by more than 1% in any perturbed coordinate. The terminal row is preserved with a status but omitted from summaries and plots. There are no later rows. This is a declared screening convention, not a mathematical definition of divergence. It avoids interpreting collapsed fixed-radius probes at enormous parameter magnitudes as informative zero slopes.
 
-- **Estimate and step are different objects.** With SGD the step's cosine to `−g` is the estimate's cosine to `g`, by construction. With momentum and Adam they part even for the exact gradient: exact-gradient Adam has `cos(ĝ, g) = 1` but a median step cosine of 0.50, and 53 of its 200 steps point uphill. A non-descent step is a local statement about `⟨g, Δp⟩`; the loss after each step is logged separately.
-- **Least squares once the design spans the parameters.** At `m = 16`, 28 of 6400 designs per optimizer were rank-deficient; at `m = 13`, 1073 of 6400; at `m = 4`, all. From `m = 13` on, least-squares learners track the exact baseline under every optimizer.
-- **Averaging with momentum diverges.** Momentum accumulates the averaging estimate's error, whose magnitude is wrong as well as its direction; its median step cosine falls to −0.37 at `m = 4`. Least squares at `m = 4` under momentum ends below its starting loss in 29 of 32 runs.
-- **Lower loss is not better alignment.** SGD with averaging ends lower than exact SGD (median 8.3e-4 against 2.2e-3), because its estimates are larger than `g` (median `‖Δp‖/‖g‖` 0.018 against the rate 0.01) and so take longer effective steps.
-- **Equal steps are not equal budgets.** The table's last column is the learner's cumulative value queries; the exact baseline asks none.
+Summaries must report stopped seeds alongside losses of completed runs. Retained earlier steps from subsequently stopped seeds remain included. Split early steps 1–50 from late steps 51–200 before pooling diagnostics. The CSV's step indices are zero-based. Never include a stopping row or treat undefined cosine as zero. The stderr overview is pooled; use the phase definitions above when summarizing for the paper.
 
-Limitations: one small network, weight-space probes, a fixed 25-sample dataset, finite differences at one radius, and one frozen rate per optimizer chosen on the exact baseline. Probe and step activation crossings are reported per row and are not excluded.
+The screened 32-seed run attempts 582 trajectories and records 103,665 rows: 103,573 retained and 92 terminal loss-limit records. None reaches a probe-resolution or nonfinite stop before the loss limit. There are no undefined estimate cosines among retained steps. At averaging `m=16`, momentum stops 18/32 seeds and Adam 2/32; SGD stops none.
+
+| Optimizer, averaging m=16 | Phase | Retained steps | Learner step vs −g | Exact branch vs −g | Learner step vs exact branch |
+|---|---|---:|---:|---:|---:|
+| SGD | early | 1600 | 0.781 | 1.000 | 0.781 |
+| SGD | late | 4800 | 0.775 | 1.000 | 0.775 |
+| momentum | early | 1405 | 0.269 | 0.303 | 0.953 |
+| momentum | late | 2596 | 0.287 | 0.320 | 0.959 |
+| Adam | early | 1600 | 0.238 | 0.258 | 0.961 |
+| Adam | late | 4748 | 0.202 | 0.226 | 0.946 |
+
+Entries are medians, not an additive decomposition. On early Adam steps the norm-matched branch's median cosine to the exact branch is 0.973, compared with 0.961 for the original estimate. Its cosine to −g is 0.190, so improving agreement with the paired control does not necessarily improve alignment with −g.
+
+Exact-gradient Adam still provides a separate trajectory control: it has 13 non-descent steps in its first 50 and 40 in its last 150. Its gradient and displacement norms shrink substantially between phases. Raw pooled non-descent counts do not measure the relative importance of those steps.
+
+Limitations: one 13-parameter network, weight-space probes, a fixed 25-sample dataset, finite differences at one radius, and frozen optimizer recipes selected on a coarse rate grid. Complete-run losses are conditional on passing screening. Neither the paired branches nor separate exact-gradient runs replicate Dust's activation-space estimator or training protocol.
