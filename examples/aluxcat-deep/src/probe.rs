@@ -75,16 +75,18 @@ pub fn slope(loss: &mut impl FnMut(&Vector) -> f64, p: &Vector, h: f64, u: &Vect
     (loss(&plus) - loss(&minus)) / (2.0 * h)
 }
 
-/// The running estimates `ĝₘ = (1/m) Σᵢ slope(uᵢ) uᵢ` after each of `directions`, two queries each.
-pub fn running(loss: &mut impl FnMut(&Vector) -> f64, p: &Vector, h: f64, directions: &[Vector]) -> Vec<Vector> {
-    let mut sum = [0.0; DIM];
-    let mut out = Vec::with_capacity(directions.len());
-    for (m, u) in (1u32..).zip(directions) {
-        let s = slope(loss, p, h, u);
-        sum.iter_mut().zip(u).for_each(|(acc, ui)| *acc += s * ui);
-        out.push(sum.map(|acc| acc / f64::from(m)));
-    }
-    out
+/// One directional measurement: a direction and the slope two loss queries measured along it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Observation {
+    /// The direction `u`.
+    pub direction: Vector,
+    /// `(L(p + hu) − L(p − hu)) / 2h`.
+    pub slope: f64,
+}
+
+/// Measures the slope along each of `directions`, two queries each, once; every estimator reads these.
+pub fn observe(loss: &mut impl FnMut(&Vector) -> f64, p: &Vector, h: f64, directions: &[Vector]) -> Vec<Observation> {
+    directions.iter().map(|u| Observation { direction: *u, slope: slope(loss, p, h, u) }).collect()
 }
 
 /// The coordinate control: the slope along each coordinate in turn, `2 · DIM` queries.
@@ -118,7 +120,7 @@ fn norm(a: &Vector) -> f64 {
 
 #[cfg(test)]
 mod tests {
-    use super::{DIM, SplitMix64, Vector, coordinate, cosine, flatten, running, unflatten, value_loss};
+    use super::{DIM, SplitMix64, Vector, coordinate, cosine, flatten, observe, unflatten, value_loss};
     use crate::{START, loss, probe_point, samples};
 
     const G: Vector = [3.0, -1.0, 0.5, 2.0, -4.0, 0.25, 1.0, -2.0, 0.0, 6.0, -0.5, 1.5, -3.0];
@@ -148,23 +150,20 @@ mod tests {
     }
 
     #[test]
-    fn each_direction_contributes_its_projection_on_a_linear_loss() {
+    fn each_observation_measures_its_projection_on_a_linear_loss() {
         let mut rng = SplitMix64(7);
         let dirs: Vec<Vector> = (0..4).map(|_| rng.signs()).collect();
         let mut calls = 0;
-        let est = running(
-            &mut |p: &Vector| {
-                calls += 1;
-                linear(p)
-            },
-            &[0.0; DIM],
-            1e-4,
-            &dirs,
-        );
+        let mut oracle = |p: &Vector| {
+            calls += 1;
+            linear(p)
+        };
+        let seen = observe(&mut oracle, &[0.0; DIM], 1e-4, &dirs);
         assert_eq!(calls, 2 * dirs.len());
-        let proj = |u: &Vector| u.iter().zip(&G).map(|(a, b)| a * b).sum::<f64>();
-        let want: Vector = std::array::from_fn(|i| dirs.iter().map(|u| proj(u) * u[i]).sum::<f64>() / 4.0);
-        assert!(est[3].iter().zip(&want).all(|(a, b)| (a - b).abs() < 1e-6), "{:?}", est[3]);
+        for o in seen {
+            let want: f64 = o.direction.iter().zip(&G).map(|(a, b)| a * b).sum();
+            assert!((o.slope - want).abs() < 1e-6, "{o:?}");
+        }
     }
 
     #[test]

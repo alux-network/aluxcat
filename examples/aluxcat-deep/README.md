@@ -27,31 +27,34 @@ Both targets give the loss 1 and opposite derivatives. With `R(t) = L_t(0)` and 
 
 The second act asks the same question of the network here: 13 parameters, the 25 grid samples, summed squared error. The parameters are frozen at one point, [`START`](src/data.rs) with 0.013 added to each hidden bias, so every hidden preactivation on the grid sits at least 0.013 from the ReLU kink (`START` has one exactly at 0, where reverse mode follows one branch and a two-sided probe sees both).
 
-The learner gets only a function from parameters to the scalar loss, `err_sqr` read in `FnCat` ([`value_loss`](src/probe.rs)). The reference gradient `g` is the same `err_sqr` read in `Ad<Dual<FnCat>>` ([`loss`](src/train.rs)), and the two losses agree to 1e-12. Each query pair along a direction `u` of 13 independent ±1 signs gives one directional slope, and the running estimate after `m` pairs is
+The learner gets only a function from parameters to the scalar loss, `err_sqr` read in `FnCat` ([`value_loss`](src/probe.rs)). The reference gradient `g` is the same `err_sqr` read in `Ad<Dual<FnCat>>` ([`loss`](src/train.rs)), and the two losses agree to 1e-12. Scoring an estimate against `g` belongs to the evaluator, never the learner.
 
-```text
-ĝₘ = (1/m) Σᵢ (L(p + h uᵢ) − L(p − h uᵢ)) / 2h · uᵢ,   h = 1e-4,   E[uuᵀ] = I
-```
+Each query pair along a direction `u` of 13 independent ±1 signs gives one observation `(u, b)`, `b = (L(p + hu) − L(p − hu)) / 2h` with `h = 1e-4` ([`observe`](src/probe.rs)). Each seed collects its observations once, and two estimators read the same prefix of `m` of them, `2m` loss evaluations, with no further query ([`estimate.rs`](src/estimate.rs)). With the directions as the rows of `U` and the slopes as `b`:
 
-The coordinate control asks along each parameter in turn: 26 queries, one finite difference per parameter.
+- **averaging**: `Uᵀb / m`, unbiased for sign directions because `E[uuᵀ] = I`;
+- **least squares**: the minimum-norm minimizer of `‖Uz − b‖₂`, through the singular value decomposition of `U` with cutoff `ε · max(m, n) · σ_max`. With exact slopes `b = Ug`, full column rank recovers `g`; at deficient rank the observations leave the null space undetermined and the estimate takes no component there.
+
+The coordinate control asks along each parameter in turn: 26 evaluations, one finite difference per parameter. The budget `m = 13` gives the random designs the same 26.
 
 ```sh
 cargo run --release -p aluxcat-deep --example loss_probes -- --svg loss_probes.svg
 ```
 
-![Cosine to the reverse-mode gradient against full-dataset loss evaluations](loss_probes.svg)
+![Relative error to the reverse-mode gradient against full-dataset loss evaluations, averaging and least squares over the same observations](loss_probes.svg)
 
-Cosine of `ĝₘ` to `g` against full-dataset loss evaluations (`2m`), at the point above, radius 1e-4, 25 samples, 32 seeds (`SplitMix64(0..32)`, each seed's direction prefix reused across budgets): per-seed points, the interquartile band and the median. No probe crossed an activation boundary and no cosine was undefined.
+Relative error `‖ĝ − g‖ / ‖g‖` against full-dataset loss evaluations, both on log axes, at the point above, radius 1e-4, 25 samples, 32 seeds (`SplitMix64(0..32)`): per-seed points, the interquartile band and the median of each estimator over the same observations, and the coordinate control. No probe crossed an activation boundary. Medians are over all 32 seeds, deficient designs included.
 
-| Evaluations | Cosine, median [IQR] | Relative error, median [IQR] |
-|---:|---|---|
-| 2 | 0.245 [0.137, 0.347] | 3.09 [1.92, 4.27] |
-| 8 | 0.498 [0.435, 0.553] | 1.56 [1.42, 2.00] |
-| 32 | 0.777 [0.715, 0.825] | 0.85 [0.75, 0.95] |
-| 128 | 0.918 [0.900, 0.948] | 0.43 [0.39, 0.48] |
-| 256 | 0.965 [0.949, 0.971] | 0.28 [0.26, 0.34] |
-| 26, coordinates | 1.000000 | 1.05e-12 |
+| Evaluations | Full column rank | Averaging | Least squares | Cosine, averaging |
+|---:|---:|---:|---:|---:|
+| 2 | 0/32 | 3.09 | 0.970 | 0.245 |
+| 16 | 0/32 | 1.16 | 0.614 | 0.604 |
+| 26 | 24/32 | 0.918 | 1.01e-7 | 0.734 |
+| 32 | 32/32 | 0.853 | 3.43e-8 | 0.777 |
+| 256 | 32/32 | 0.278 | 1.35e-8 | 0.965 |
+| 26, coordinates | | | 1.05e-12 | 1.000000 |
 
-Random sign directions approach the gradient's direction slowly and its magnitude more slowly still: after 256 evaluations the median estimate points within 15° of `g` and misses it by 28% of its length. The 26 coordinate queries recover `g` to 1e-12. Each query pair is one directional measurement, so what it buys depends on which question was asked, and the reverse pass answers all 13 at once.
+At 26 evaluations eight random designs have rank 12, and the worst least-squares error among them is 0.323. At 32 all designs have rank 13, the median condition number is 9.96, and least-squares error ranges from 1.43e-8 to 2.52e-7. Averaging is still 28% off after 256 evaluations, while its cosine reaches 0.965: a direction close to the gradient's can hide a large error in magnitude.
 
-The example prints one CSV row per seed and budget to stdout (kind, seed, direction count, evaluation count, radius, reference loss, cosine, relative error, activation crossings), counting the oracle's actual calls, and the summary to stderr. A seed reproduces its rows. Individual seeds do not improve at every budget; the rows keep that visible.
+On this network point the average discards directional information that least squares recovers from the same measurements. Once the directions span the parameters, the random observations determine the gradient as well as the coordinate ones do, up to the finite-difference error of the radius.
+
+The example prints one CSV row per estimator, seed and budget to stdout (estimator, seed, direction count, evaluation count, radius, reference loss, cosine, relative error, numerical rank, condition number or `deficient`, activation crossings), and the summary to stderr. It counts the oracle's actual calls and checks that the second estimator asks none. A seed reproduces its rows.
