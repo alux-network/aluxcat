@@ -1,14 +1,11 @@
 //! Fits a line to points by gradient descent, with the model stated once as `#[cat]` functions:
 //! run, written down, drawn as a circuit, and differentiated, from the same source.
 
-mod fit;
-mod model;
-
 use aluxcat_category::Denote as _;
 use aluxcat_circuit::CircuitCat;
 use aluxcat_fn::FnCat;
+use aluxcat_regression::{Line, SqErrCat as _, descend, sq_err};
 use aluxcat_term::TermCat;
-use model::{Line, SqErrCat as _, sq_err};
 
 /// Points on `y = 2x + 1`.
 const POINTS: [(f64, f64); 5] = [(-2.0, -3.0), (-1.0, -1.0), (0.0, 1.0), (1.0, 3.0), (3.0, 7.0)];
@@ -27,7 +24,7 @@ fn main() {
     println!("{}", CircuitCat.sq_err().graph().dot());
 
     println!("\n== fitted: gradient descent, gradients from Ad<Dual<FnCat>>");
-    for (step, at) in fit::descend(&POINTS, 0.02, 41).iter().enumerate().step_by(5) {
+    for (step, at) in descend(&POINTS, 0.02, 41).iter().enumerate().step_by(5) {
         println!("step {step:>2}: loss {:>12.8}, w {:.6}, b {:.6}", at.loss, at.line.w, at.line.b);
     }
 }

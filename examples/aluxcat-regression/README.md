@@ -14,3 +14,5 @@ Fits a line to points by gradient descent. The model is two ordinary Rust functi
 cargo run -p aluxcat-regression
 cargo run -p aluxcat-regression | sed -n '/^digraph/,/^}/p' | dot -Tsvg > sq_err.svg
 ```
+
+`cargo run -p aluxcat-regression --example loss_witness` prints the witness that one loss value cannot say which way the bias should move, and two more queries can: the first act of [the loss experiment](../aluxcat-deep/README.md#the-loss-is-1-which-way-should-the-parameters-move).

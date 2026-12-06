@@ -249,6 +249,7 @@ fn morphism(
     let supertraits: Vec<TokenStream> = classes.iter().map(|class| as_self(class.clone())).collect();
     let ok_doc = format!("The operations the morphism `{name}` uses, at the objects it uses them: concat's `Ok`.");
     let doc = format!("The morphism `{name}`, in whichever category answers [`{ok}`].");
+    let ext_doc = format!("Gives every category the morphism `{name}`.");
 
     quote! {
         #[doc = #ok_doc]
@@ -261,6 +262,7 @@ fn morphism(
         }
 
         #[::alux_ext::ext(name = #ext)]
+        #[doc = #ext_doc]
         #vis impl<This> This
         where
             This: ::aluxcat_category::Category,

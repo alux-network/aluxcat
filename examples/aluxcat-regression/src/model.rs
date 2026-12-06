@@ -10,7 +10,9 @@ use aluxcat_fn::Additive;
 #[cat]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Shape)]
 pub struct Line {
+    /// The slope.
     pub w: f64,
+    /// The intercept, the bias.
     pub b: f64,
 }
 

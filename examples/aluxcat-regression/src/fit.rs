@@ -7,7 +7,9 @@ use aluxcat_fn::{Additive as _, FnCat};
 /// Where a descent is at one step: the line, and its total squared error over the points.
 #[derive(Clone, Copy, Debug)]
 pub struct Step {
+    /// The line at this step.
     pub line: Line,
+    /// Its total squared error over the points.
     pub loss: f64,
 }
 
