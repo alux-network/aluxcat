@@ -3,6 +3,50 @@
 
 use crate::probe::{DIM, Observation, Vector};
 
+/// A decoder: a nonempty collection of observations to a parameter sensitivity.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Decoding {
+    /// [`average`].
+    Average,
+    /// [`least_squares`].
+    LeastSquares,
+}
+
+/// A decoded sensitivity, with the rank and condition of the design when the decoder reads them.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Decoded {
+    /// The estimate `ĝ`.
+    pub estimate: Vector,
+    /// The numerical rank of the design, for least squares.
+    pub rank: Option<usize>,
+    /// Its condition number when of full column rank, for least squares.
+    pub condition: Option<f64>,
+}
+
+impl Decoding {
+    /// The sensitivity this decoder reads from `observations`, undefined (`None`) when there are none.
+    pub fn decode(self, observations: &[Observation]) -> Option<Decoded> {
+        if observations.is_empty() {
+            return None;
+        }
+        Some(match self {
+            Decoding::Average => Decoded { estimate: average(observations), rank: None, condition: None },
+            Decoding::LeastSquares => {
+                let fit = least_squares(observations);
+                Decoded { estimate: fit.estimate, rank: Some(fit.rank), condition: fit.condition }
+            }
+        })
+    }
+
+    /// Its name in the output.
+    pub fn name(self) -> &'static str {
+        match self {
+            Decoding::Average => "average",
+            Decoding::LeastSquares => "least_squares",
+        }
+    }
+}
+
 /// A least-squares estimate and the design it was read from.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct LeastSquares {
@@ -81,7 +125,7 @@ fn dot(a: &[f64], b: &[f64]) -> f64 {
 
 #[cfg(test)]
 mod tests {
-    use super::{average, least_squares};
+    use super::{Decoding, average, least_squares};
     use crate::probe::{DIM, Observation, SplitMix64, Vector};
 
     const G: Vector = [3.0, -1.0, 0.5, 2.0, -4.0, 0.25, 1.0, -2.0, 0.0, 6.0, -0.5, 1.5, -3.0];
@@ -125,6 +169,12 @@ mod tests {
         let slope = seen[0].slope;
         assert_eq!(fit.rank, 1);
         assert!(close(&fit.estimate, &[slope / 13.0; DIM], 1e-12), "{fit:?}");
+    }
+
+    #[test]
+    fn no_observations_decode_to_nothing() {
+        assert_eq!(Decoding::Average.decode(&[]), None);
+        assert_eq!(Decoding::LeastSquares.decode(&[]), None);
     }
 
     #[test]

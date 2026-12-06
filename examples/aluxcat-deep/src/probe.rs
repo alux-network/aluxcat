@@ -49,7 +49,7 @@ pub fn crossings(p: &Params, q: &Params, samples: &[([f64; 2], f64)]) -> usize {
 }
 
 /// `SplitMix64` (Steele, Lea, Flood 2014): a seeded, portable source of directions.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SplitMix64(pub u64);
 
 impl SplitMix64 {
@@ -68,8 +68,25 @@ impl SplitMix64 {
     }
 }
 
+/// A probe radius `h`, positive and finite.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Radius(f64);
+
+impl Radius {
+    /// The radius `h`, defined for `0 < h < ∞`.
+    pub fn new(h: f64) -> Option<Self> {
+        (h > 0.0 && h.is_finite()).then_some(Radius(h))
+    }
+
+    /// Its value.
+    pub fn get(self) -> f64 {
+        self.0
+    }
+}
+
 /// The slope of `loss` at `p` along `u`, from the two queries `loss(p + hu)` and `loss(p − hu)`.
-pub fn slope(loss: &mut impl FnMut(&Vector) -> f64, p: &Vector, h: f64, u: &Vector) -> f64 {
+pub fn slope(loss: &mut impl FnMut(&Vector) -> f64, p: &Vector, h: Radius, u: &Vector) -> f64 {
+    let h = h.get();
     let plus: Vector = std::array::from_fn(|i| p[i] + h * u[i]);
     let minus: Vector = std::array::from_fn(|i| p[i] - h * u[i]);
     (loss(&plus) - loss(&minus)) / (2.0 * h)
@@ -85,12 +102,17 @@ pub struct Observation {
 }
 
 /// Measures the slope along each of `directions`, two queries each, once; every estimator reads these.
-pub fn observe(loss: &mut impl FnMut(&Vector) -> f64, p: &Vector, h: f64, directions: &[Vector]) -> Vec<Observation> {
+pub fn observe(
+    loss: &mut impl FnMut(&Vector) -> f64,
+    p: &Vector,
+    h: Radius,
+    directions: &[Vector],
+) -> Vec<Observation> {
     directions.iter().map(|u| Observation { direction: *u, slope: slope(loss, p, h, u) }).collect()
 }
 
 /// The coordinate control: the slope along each coordinate in turn, `2 · DIM` queries.
-pub fn coordinate(loss: &mut impl FnMut(&Vector) -> f64, p: &Vector, h: f64) -> Vector {
+pub fn coordinate(loss: &mut impl FnMut(&Vector) -> f64, p: &Vector, h: Radius) -> Vector {
     std::array::from_fn(|i| {
         let mut e = [0.0; DIM];
         e[i] = 1.0;
@@ -110,17 +132,19 @@ pub fn relative_error(a: &Vector, g: &Vector) -> f64 {
     norm(&diff) / norm(g)
 }
 
-fn dot(a: &Vector, b: &Vector) -> f64 {
+/// The inner product `⟨a, b⟩`.
+pub fn dot(a: &Vector, b: &Vector) -> f64 {
     a.iter().zip(b).map(|(x, y)| x * y).sum()
 }
 
-fn norm(a: &Vector) -> f64 {
+/// The Euclidean norm `‖a‖`.
+pub fn norm(a: &Vector) -> f64 {
     dot(a, a).sqrt()
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{DIM, SplitMix64, Vector, coordinate, cosine, flatten, observe, unflatten, value_loss};
+    use super::{DIM, Radius, SplitMix64, Vector, coordinate, cosine, flatten, observe, unflatten, value_loss};
     use crate::{START, loss, probe_point, samples};
 
     const G: Vector = [3.0, -1.0, 0.5, 2.0, -4.0, 0.25, 1.0, -2.0, 0.0, 6.0, -0.5, 1.5, -3.0];
@@ -143,7 +167,7 @@ mod tests {
                 linear(p)
             },
             &[0.7; DIM],
-            1e-3,
+            Radius::new(1e-3).expect("positive"),
         );
         assert_eq!(calls, 2 * DIM);
         assert!(got.iter().zip(&G).all(|(a, b)| (a - b).abs() < 1e-9), "{got:?}");
@@ -158,7 +182,7 @@ mod tests {
             calls += 1;
             linear(p)
         };
-        let seen = observe(&mut oracle, &[0.0; DIM], 1e-4, &dirs);
+        let seen = observe(&mut oracle, &[0.0; DIM], Radius::new(1e-4).expect("positive"), &dirs);
         assert_eq!(calls, 2 * dirs.len());
         for o in seen {
             let want: f64 = o.direction.iter().zip(&G).map(|(a, b)| a * b).sum();
@@ -179,7 +203,7 @@ mod tests {
         assert!((ad_loss - value_loss(&p, &samples)).abs() < 1e-12);
         let g = flatten(&gradient);
         let mut oracle = |v: &Vector| value_loss(&unflatten(v), &samples);
-        let fd = coordinate(&mut oracle, &flatten(&p), 1e-4);
+        let fd = coordinate(&mut oracle, &flatten(&p), Radius::new(1e-4).expect("positive"));
         assert!(cosine(&fd, &g).is_some_and(|c| c > 1.0 - 1e-9), "{fd:?} vs {g:?}");
     }
 }

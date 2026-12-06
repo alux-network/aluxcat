@@ -6,14 +6,18 @@
 //! interquartile summary to stderr, and with `--svg PATH` draws the figure.
 
 use aluxcat_deep::{
-    DIM, Observation, Params, SplitMix64, Vector, average, coordinate, cosine, crossings, flatten, least_squares, loss,
-    observe, preactivations, probe_point, relative_error, samples, unflatten, value_loss,
+    DIM, Observation, Params, Radius, SplitMix64, Vector, average, coordinate, cosine, crossings, flatten,
+    least_squares, loss, observe, preactivations, probe_point, relative_error, samples, unflatten, value_loss,
 };
 use std::cell::Cell;
 use std::fmt::Write as _;
 
 /// The probe radius, per coordinate.
 const H: f64 = 1e-4;
+
+fn radius() -> Radius {
+    Radius::new(H).expect("a positive radius")
+}
 /// The direction counts reported; 13 gives the random designs the control's 26 evaluations.
 const BUDGETS: [usize; 9] = [1, 2, 4, 8, 13, 16, 32, 64, 128];
 /// The seeds `0..SEEDS`.
@@ -94,7 +98,7 @@ impl Experiment {
         let mut rng = SplitMix64(seed);
         let dirs: Vec<Vector> = (0..BUDGETS[BUDGETS.len() - 1]).map(|_| rng.signs()).collect();
         let before = self.calls.get();
-        let observed: Vec<Observation> = observe(&mut self.oracle(), &self.p, H, &dirs);
+        let observed: Vec<Observation> = observe(&mut self.oracle(), &self.p, radius(), &dirs);
         assert_eq!(self.calls.get() - before, 2 * dirs.len(), "two value queries per direction");
         let crossed: Vec<usize> = dirs.iter().map(|u| self.crossed(u)).collect();
         let mut rows = Vec::new();
@@ -114,7 +118,7 @@ impl Experiment {
     /// The coordinate control: each parameter probed on both sides.
     fn control(&self) -> Row {
         let before = self.calls.get();
-        let estimate = coordinate(&mut self.oracle(), &self.p, H);
+        let estimate = coordinate(&mut self.oracle(), &self.p, radius());
         let mut row = self.row("coordinate", None, DIM, self.calls.get() - before, &estimate);
         let units = (0..DIM).map(|i| std::array::from_fn(|j| if i == j { 1.0 } else { 0.0 }));
         row.crossings = units.map(|u: Vector| self.crossed(&u)).sum();
