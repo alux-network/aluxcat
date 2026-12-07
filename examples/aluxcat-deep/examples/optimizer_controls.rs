@@ -86,13 +86,13 @@ fn marker(s: &mut String, kind: Marker, x: f64, y: f64, color: &str) {
     };
 }
 
-/// One panel for the phase `title` over `steps`, on the cosine domain `[−1, 1]`, 432 × 230 pt.
+/// One panel for the phase `title` over `steps`, on the cosine domain `[−1, 1]`, 432 × 202 pt.
 fn figure(
     title: &str,
     steps: &std::ops::Range<usize>,
     stat: &dyn Fn(&str, &std::ops::Range<usize>, &str) -> Option<[f64; 3]>,
 ) -> String {
-    let (w, h, ml, mt, ph, pw) = (432.0, 230.0, 46.0, 22.0, 140.0, 378.0);
+    let (w, h, ml, mt, ph, pw) = (432.0, 202.0, 46.0, 22.0, 140.0, 378.0);
     // A 6 pt inset keeps the markers at ±1 inside the frame.
     let y = |v: f64| mt + 6.0 + (1.0 - v) / 2.0 * (ph - 12.0);
     let mut s = String::new();
@@ -102,14 +102,10 @@ fn figure(
 <rect width="{w}" height="{h}" fill="#fff"/>
 <text x="{}" y="{}" text-anchor="middle" font-weight="bold">{title}</text>
 <rect x="{ml}" y="{mt}" width="{pw}" height="{ph}" fill="none" stroke="#4a4a4a" stroke-width="0.7"/>
-<text transform="translate(11 {}) rotate(-90)" text-anchor="middle">cos(Δp, −g)</text>
-<text x="{ml}" y="{}" fill="#555">Averaging, m = 16. The exact branch keeps the learner's optimizer state.</text>
-<text x="{ml}" y="{}" fill="#555">Points: medians; bars: IQRs over retained steps and seeds, not confidence intervals.</text>"##,
+<text transform="translate(11 {}) rotate(-90)" text-anchor="middle">cos(Δp, −g)</text>"##,
         ml + pw / 2.0,
         mt - 7.0,
-        mt + ph / 2.0,
-        mt + ph + 48.0,
-        mt + ph + 61.0
+        mt + ph / 2.0
     );
     for ((_, label, color, kind), lx) in BRANCHES.iter().zip([ml, ml + 100.0, ml + 240.0]) {
         marker(&mut s, *kind, lx + 4.0, mt + ph + 29.0, color);
