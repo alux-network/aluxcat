@@ -142,13 +142,15 @@ The screened 32-seed run attempts 582 trajectories and records 103,665 rows: 103
 | Adam | early | 1600 | 0.238 | 0.258 | 0.961 |
 | Adam | late | 4748 | 0.202 | 0.226 | 0.946 |
 
-The paired-control figure reads the saved rows, without retraining:
+The paired-control figures, one per phase, read the saved rows without retraining:
 
 ```sh
-cargo run --release -p aluxcat-deep --example optimizer_controls -- target/loss_trajectories/rows.csv examples/aluxcat-deep/optimizer-controls.svg
+cargo run --release -p aluxcat-deep --example optimizer_controls -- target/loss_trajectories/rows.csv examples/aluxcat-deep
 ```
 
-![Paired optimizer branches on averaging trajectories, m=16: medians and IQR of the displacement cosine to −g](optimizer-controls.svg)
+![Paired optimizer branches during early training (steps 1–50) on averaging trajectories, m=16: medians and IQRs over retained steps and seeds of the displacement cosine to −g for the learner step, the exact-gradient branch and the norm-matched branch](controls-early.svg)
+
+![Paired optimizer branches during late training (steps 51–200) on averaging trajectories, m=16: medians and IQRs over retained steps and seeds of the displacement cosine to −g for the learner step, the exact-gradient branch and the norm-matched branch](controls-late.svg)
 
 Entries are medians, not an additive decomposition. On early Adam steps the norm-matched branch's median cosine to the exact branch is 0.973, compared with 0.961 for the original estimate. Its cosine to −g is 0.190, so improving agreement with the paired control does not necessarily improve alignment with −g.
 
