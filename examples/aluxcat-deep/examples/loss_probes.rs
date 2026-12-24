@@ -237,7 +237,7 @@ fn quartiles(mut xs: Vec<f64>) -> (f64, f64, f64) {
 /// Relative error against scalar loss evaluations, both on log axes: for each estimator the per-seed
 /// points, the interquartile band and the median line, and the coordinate control.
 fn figure(bands: &[Vec<Band>; 2], control: &Row) -> String {
-    let (w, h, l, r, t, b) = (680.0, 440.0, 72.0, 24.0, 40.0, 52.0);
+    let (w, h, l, r, t, b) = (680.0, 460.0, 72.0, 24.0, 60.0, 52.0);
     let log2 = |evals: usize| f64::from(u32::try_from(evals).expect("a small count")).log2();
     let x = |evals: usize| l + (log2(evals) - 1.0) / 7.0 * (w - l - r);
     let errors = bands.iter().flatten().flat_map(|band| &band.errors).chain([&control.rel_err]);
@@ -283,8 +283,17 @@ fn figure(bands: &[Vec<Band>; 2], control: &Row) -> String {
     );
     let point = |evals: usize, e: f64| format!("{},{}", x(evals), y(e));
     let labels = ["averaging", "least squares"];
-    for ((series, color), (label, dy)) in bands.iter().zip(["#2a6fdb", "#2f9e44"]).zip(labels.iter().zip([-8.0, 14.0]))
-    {
+    let mut lx = l;
+    for (label, color) in labels.iter().zip(["#2a6fdb", "#2f9e44"]) {
+        let _ = writeln!(
+            s,
+            r#"<rect x="{lx}" y="34" width="14" height="10" fill="{color}" fill-opacity="0.18"/><line x1="{lx}" x2="{}" y1="39" y2="39" stroke="{color}" stroke-width="2"/><text x="{}" y="43">{label}, median and IQR</text>"#,
+            lx + 14.0,
+            lx + 20.0
+        );
+        lx += 215.0;
+    }
+    for (series, color) in bands.iter().zip(["#2a6fdb", "#2f9e44"]) {
         let upper = series.iter().map(|band| point(band.evals, band.quartiles.2));
         let lower = series.iter().rev().map(|band| point(band.evals, band.quartiles.0));
         let area: Vec<String> = upper.chain(lower).collect();
@@ -302,24 +311,23 @@ fn figure(bands: &[Vec<Band>; 2], control: &Row) -> String {
         let median: Vec<String> = series.iter().map(|band| point(band.evals, band.quartiles.1)).collect();
         let _ =
             writeln!(s, r#"<polyline points="{}" fill="none" stroke="{color}" stroke-width="2"/>"#, median.join(" "));
-        let end = series.last().expect("a budget");
-        let _ = writeln!(
-            s,
-            r#"<text x="{}" y="{}" text-anchor="end" fill="{color}">{label}, median and IQR</text>"#,
-            x(end.evals) - 4.0,
-            y(end.quartiles.1) + dy
-        );
     }
     let (cx, cy) = (x(control.evals), y(control.rel_err));
     let _ = writeln!(
         s,
-        r##"<path d="M{} {cy} L{cx} {} L{} {cy} L{cx} {} Z" fill="#d9480f"/><text x="{}" y="{}" fill="#d9480f">coordinate control ({} evals)</text>"##,
+        r##"<path d="M{} {cy} L{cx} {} L{} {cy} L{cx} {} Z" fill="#d9480f"/>"##,
         cx - 6.0,
         cy - 6.0,
         cx + 6.0,
-        cy + 6.0,
-        cx + 8.0,
-        cy + 4.0,
+        cy + 6.0
+    );
+    let _ = writeln!(
+        s,
+        r##"<path d="M{lx} 39 L{} 33 L{} 39 L{} 45 Z" fill="#d9480f"/><text x="{}" y="43" fill="#d9480f">coordinate control ({} evals)</text>"##,
+        lx + 6.0,
+        lx + 12.0,
+        lx + 6.0,
+        lx + 18.0,
         control.evals
     );
     s.push_str("</svg>\n");
